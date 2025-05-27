@@ -147,5 +147,12 @@ namespace ElectricWire
                 actionList.RemoveAt(0);
             }
         }
+
+        public void RemoveFromUndoRedo(GameObject targetObject)
+        {
+            actionList.RemoveAll(action => action.acualObject == targetObject);
+            actualActionPosition = Mathf.Clamp(actualActionPosition, -1, actionList.Count - 1);
+        }
+
     }
 }

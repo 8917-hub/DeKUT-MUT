@@ -12,18 +12,20 @@ namespace ElectricWire
         // Make connector glow
         public bool makeConnectorGlow = true;
         // Distance from player to be able connect a wire
-        public float connectMaxRange = 3;
+        public float connectMaxRange = 10;
         // Longest wire from point to point
-        public float wireMaxRange = 8;
+        public float wireMaxRange = 100;
         // Max number of segments in a wire
-        public float wireMaxSegment = 5;
+        public float wireMaxSegment = 100;
         public bool continueWireAfterPlacement = true;
 
         private Color canBuildColor = Color.cyan;
         private Color cantBuildColor = Color.red;
-        private int buildRange = 10;
+        private int buildRange = 100;
 
         [SerializeField] private GameObject wirePrefab;
+        [SerializeField] private CircuitManager circuitManager;
+
         private bool isPlacingWire = false;
         private int numberOfSegment = 0;
         private Transform targetOne;
@@ -33,7 +35,6 @@ namespace ElectricWire
         private Vector3 targetSegment;
         private GameObject preview;
         private int actualSegmentPosition = 1;
-
         public void Startup(GameObject newWireGameObject)
         {
             wirePrefab = newWireGameObject;
@@ -69,6 +70,7 @@ namespace ElectricWire
                     return;
                 }
 
+
                 if (Vector3.Distance(Camera.main.transform.position, hit.point) <= buildRange)
                     preview.GetComponent<LineRenderer>().SetPosition(actualSegmentPosition, hit.point);
                 else
@@ -80,26 +82,29 @@ namespace ElectricWire
                 bool canBuild = CanBuildThere(hit);
                 foreach (Renderer renderer in preview.GetComponentsInChildren<Renderer>())
                     renderer.material.color = canBuild ? canBuildColor : cantBuildColor;
+
             }
 
             // Start placing wire
             if (Input.GetMouseButtonDown(0))
             {
-                // Do nothing if over ui
                 if (EventSystem.current.IsPointerOverGameObject())
                     return;
 
                 if (CanBuildThere(hit))
                     PlaceWire();
 
-                    GameObject go = Instantiate(wirePrefab);
-                    go.GetComponent<WireControl>().SetupLine(wireSegments);
+                GameObject go = Instantiate(wirePrefab);
+                go.GetComponent<WireControl>().SetupLine(wireSegments);
 
-                    // Track wire in a parent
-                    go.transform.parent = ElectricManager.electricManager.allConstructionParent.transform;
+                go.transform.parent = ElectricManager.electricManager.allConstructionParent.transform;
 
-                    // ✅ Check the circuit now
-                    CircuitManager.Instance.CheckCircuitState();
+                // Use assigned instance here
+                if (circuitManager != null)
+                    circuitManager.CheckCircuitState();
+                else
+                    Debug.LogWarning("CircuitManager reference is missing!");
+
                 return;
             }
 

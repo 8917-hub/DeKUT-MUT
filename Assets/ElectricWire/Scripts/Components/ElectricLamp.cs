@@ -17,6 +17,7 @@ namespace ElectricWire
     public class ElectricLamp : ElectricComponent, ISaveJsonData
     {
         [SerializeField] private GameObject spotLightObject;
+        [SerializeField] private CircuitManager circuitManager;
 
         #region ISaveJsonData
 
@@ -61,13 +62,14 @@ namespace ElectricWire
             UpdateLightState();
         }
 
+
         private void OnMouseDown()
         {
             if (ElectricManager.electricManager != null && ElectricManager.electricManager.CanTriggerComponent())
             {
                 GetSetIsOn = !GetSetIsOn;
                 UpdateLightState();
-                CircuitManager.Instance?.CheckCircuitState(); // Ensure circuit reacts to toggle
+                circuitManager?.CheckCircuitState();
             }
         }
 

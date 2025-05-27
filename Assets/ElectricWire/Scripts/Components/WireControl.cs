@@ -1,7 +1,4 @@
-﻿
-//(c8
-
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -28,24 +25,26 @@ namespace ElectricWire
         public bool skipUndoRedo = false;
 
         public LineRenderer lineRenderer;
-
         public string segmentsPosition;
 
-        // temp position while loading
         public List<Vector3> segmentsT;
         private int checkConnectionTry = 0;
         private int checkConnectionMaxTry = 5;
         private float checkConnectionSecTry = 1f;
 
-        // Wire connections
         public WireConnector wireConnectorInput;
         public WireConnector wireConnectorOutput;
         private WireConnector wireConnectorTemp;
         private bool firstIsInput = false;
 
+        private CircuitManager circuitManager;
+
         public void Start()
         {
-            // When start with already placed prefabs in the scene
+            // Assign CircuitManager from the parent scope
+            circuitManager = GetComponentInParent<CircuitManager>();
+
+
             if (wireConnectorInput != null && wireConnectorOutput != null)
             {
                 wireConnectorInput.ConnectWire(gameObject);
@@ -55,7 +54,7 @@ namespace ElectricWire
 
         private void OnDisable()
         {
-            // TODO : Remove connected to?
+            // Cleanup handled in DisconnectWire
         }
 
         public string GetJsonPosition()
@@ -99,20 +98,15 @@ namespace ElectricWire
         public Vector3 SetupLine(List<Vector3> segments, bool isLoading = false)
         {
             segmentsT = segments;
-
-            // Find connection at each end
             FindConnectionAtEachEnd();
 
-            // Do we have a connection at each end?
             if (wireConnectorInput == null || wireConnectorOutput == null)
             {
-                // When loading from database, check number of time for a late spawn of connector
                 if (isLoading)
                     Invoke(nameof(ReSetupLine), checkConnectionSecTry);
                 return Vector3.zero;
             }
 
-            // Wire start is at the output position
             if (!isLoading)
                 transform.position = firstIsInput ? wireConnectorOutput.transform.position : wireConnectorInput.transform.position;
 
@@ -129,23 +123,22 @@ namespace ElectricWire
                 newCollider.size = new Vector3(0.05f, 0.05f, 0.1f);
                 seg.transform.position = segmentsT[i];
                 seg.transform.SetParent(transform, true);
-                // Make the collider follow wire, object start position is at positionTwo
                 seg.transform.rotation = Quaternion.LookRotation((segmentsT[i + 1] - segmentsT[i]).normalized);
                 seg.transform.localScale = new Vector3(1f, 1f, Vector3.Distance(segmentsT[i + 1], segmentsT[i]) * 10f);
+
+                // Add right-click detector
+                var segmentClick = seg.AddComponent<SegmentCollider>();
+                segmentClick.Init(this);
             }
-            
-            // Connect wire
+
             wireConnectorInput.ConnectWire(gameObject);
             wireConnectorOutput.ConnectWire(gameObject);
 
-            // Return the second target, to make the collider correctly
-            // And making wire position at a connector help for looting wire
             return firstIsInput ? wireConnectorOutput.transform.position : wireConnectorInput.transform.position;
         }
 
         private void FindConnectionAtEachEnd()
         {
-            // Find connection at each end
             Collider[] hitColliders = Physics.OverlapSphere(segmentsT[0], 0.01f);
             for (int i = 0; i < hitColliders.Length; i++)
             {
@@ -162,6 +155,7 @@ namespace ElectricWire
                     break;
                 }
             }
+
             hitColliders = Physics.OverlapSphere(segmentsT[segmentsT.Count - 1], 0.01f);
             for (int i = 0; i < hitColliders.Length; i++)
             {
@@ -209,9 +203,49 @@ namespace ElectricWire
             if (wireConnectorInput == null || wireConnectorOutput == null)
                 return;
 
-            // Connect wire
             wireConnectorInput.ConnectWire(gameObject);
             wireConnectorOutput.ConnectWire(gameObject);
         }
+
+        public void OnRightClickSegment()
+        {
+            ElectricUndoRedo undoRedo = FindFirstObjectByType<ElectricUndoRedo>();
+            if (undoRedo != null)
+            {
+                undoRedo.RemoveFromUndoRedo(gameObject);
+            }
+            DisconnectWire();
+        }
+
+        private void Update()
+        {
+            if (Input.GetMouseButtonDown(1)) // Right click
+            {
+                Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+                if (Physics.Raycast(ray, out RaycastHit hit))
+                {
+                    if (hit.collider.transform.IsChildOf(transform))
+                    {
+                        // Remove from connectors
+                        DisconnectWire();
+
+                        // Remove from undo system so it can't be redone
+                        ElectricUndoRedo undoRedo = FindFirstObjectByType<ElectricUndoRedo>();
+                        if (undoRedo != null)
+                        {
+                            undoRedo.RemoveFromUndoRedo(gameObject); // must be implemented
+                        }
+
+                        CircuitManager circuitManager = GetComponentInParent<CircuitManager>();
+                        if (circuitManager != null)
+                        {
+                            circuitManager.CheckCircuitState();
+                        }
+                        Destroy(gameObject);
+                    }
+                }
+            }
+        }
+
     }
 }
