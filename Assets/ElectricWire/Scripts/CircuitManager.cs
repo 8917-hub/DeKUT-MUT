@@ -14,7 +14,19 @@ public class CircuitManager : MonoBehaviour
     [Header("Debug")]
     [SerializeField] private bool verboseLogs = true;
 
-    // Remove singleton Instance and Awake()
+    private void Start()
+    {
+        if (circuitScopeRoot == null)
+        {
+            Debug.LogError($"❌ [{name}] Circuit scope root is not assigned.");
+            return;
+        }
+
+        if (!transform.IsChildOf(circuitScopeRoot))
+        {
+            Debug.LogWarning($"⚠️ [{name}] CircuitManager is not a child of its assigned scope root '{circuitScopeRoot.name}'. This may lead to unexpected behavior.");
+        }
+    }
 
     public void CheckCircuitState()
     {
@@ -24,9 +36,19 @@ public class CircuitManager : MonoBehaviour
             return;
         }
 
-        ElectricComponent[] components = circuitScopeRoot.GetComponentsInChildren<ElectricComponent>(true);
-        ElectricSwitch[] switches = circuitScopeRoot.GetComponentsInChildren<ElectricSwitch>(true);
-        ElectricLamp[] lamps = circuitScopeRoot.GetComponentsInChildren<ElectricLamp>(true);
+        if (verboseLogs)
+        {
+            Debug.Log($"🔎 [{name}] Checking circuit under scope: {circuitScopeRoot.name}");
+        }
+
+        // Manually filter to ensure proper scope
+        ElectricComponent[] allComponents = GameObject.FindObjectsOfType<ElectricComponent>(true);
+        ElectricSwitch[] allSwitches = GameObject.FindObjectsOfType<ElectricSwitch>(true);
+        ElectricLamp[] allLamps = GameObject.FindObjectsOfType<ElectricLamp>(true);
+
+        ElectricComponent[] components = System.Array.FindAll(allComponents, comp => IsUnderScope(comp.transform));
+        ElectricSwitch[] switches = System.Array.FindAll(allSwitches, sw => IsUnderScope(sw.transform));
+        ElectricLamp[] lamps = System.Array.FindAll(allLamps, lamp => IsUnderScope(lamp.transform));
 
         bool allConnected = true;
         foreach (var comp in components)
@@ -84,5 +106,10 @@ public class CircuitManager : MonoBehaviour
                 ? $"✅✅ [{name}] Circuit completed. All bulbs ON and door activated."
                 : $"💤 [{name}] Circuit incomplete. Bulbs OFF and door closed.");
         }
+    }
+
+    private bool IsUnderScope(Transform obj)
+    {
+        return obj != null && obj.IsChildOf(circuitScopeRoot);
     }
 }
