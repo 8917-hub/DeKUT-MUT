@@ -39,12 +39,20 @@ namespace ElectricWire
 
         private CircuitManager circuitManager;
 
-        public void Start()
+        private void Awake()
         {
-            // Assign CircuitManager from the parent scope
-            circuitManager = GetComponentInParent<CircuitManager>();
+            if (circuitManager == null)
+            {
+                circuitManager = GetComponentInParent<CircuitManager>();
+                if (circuitManager == null)
+                {
+                    Debug.LogWarning($"⚠️ Wire '{name}' couldn't find a CircuitManager in parent hierarchy.");
+                }
+            }
+        }
 
-
+        private void Start()
+        {
             if (wireConnectorInput != null && wireConnectorOutput != null)
             {
                 wireConnectorInput.ConnectWire(gameObject);
@@ -59,14 +67,12 @@ namespace ElectricWire
 
         public string GetJsonPosition()
         {
-            string jsonData = JsonUtility.ToJson(new PositionJsonData(gameObject.name.Replace("(Clone)", ""), transform.position, transform.rotation));
-            return jsonData;
+            return JsonUtility.ToJson(new PositionJsonData(gameObject.name.Replace("(Clone)", ""), transform.position, transform.rotation));
         }
 
         public string GetJsonData()
         {
-            string jsonData = JsonUtility.ToJson(new WireJsonData(segmentsT));
-            return jsonData;
+            return JsonUtility.ToJson(new WireJsonData(segmentsT));
         }
 
         public void SetupFromJsonData(string jsonData)
@@ -151,7 +157,9 @@ namespace ElectricWire
                         wireConnectorInput = wireConnectorTemp;
                     }
                     else
+                    {
                         wireConnectorOutput = wireConnectorTemp;
+                    }
                     break;
                 }
             }
@@ -214,6 +222,7 @@ namespace ElectricWire
             {
                 undoRedo.RemoveFromUndoRedo(gameObject);
             }
+
             DisconnectWire();
         }
 
@@ -226,26 +235,19 @@ namespace ElectricWire
                 {
                     if (hit.collider.transform.IsChildOf(transform))
                     {
-                        // Remove from connectors
                         DisconnectWire();
 
-                        // Remove from undo system so it can't be redone
                         ElectricUndoRedo undoRedo = FindFirstObjectByType<ElectricUndoRedo>();
                         if (undoRedo != null)
                         {
-                            undoRedo.RemoveFromUndoRedo(gameObject); // must be implemented
+                            undoRedo.RemoveFromUndoRedo(gameObject);
                         }
 
-                        CircuitManager circuitManager = GetComponentInParent<CircuitManager>();
-                        if (circuitManager != null)
-                        {
-                            circuitManager.CheckCircuitState();
-                        }
+                        circuitManager?.CheckCircuitState();
                         Destroy(gameObject);
                     }
                 }
             }
         }
-
     }
 }

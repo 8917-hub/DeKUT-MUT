@@ -1028,7 +1028,7 @@ PrefabInstance:
         type: 3}
       propertyPath: circuitManager
       value: 
-      objectReference: {fileID: 956589745}
+      objectReference: {fileID: 0}
     - target: {fileID: 5192962611947168123, guid: b7ad1393e39ac024fa4edee5884be09c,
         type: 3}
       propertyPath: spotLightObject
