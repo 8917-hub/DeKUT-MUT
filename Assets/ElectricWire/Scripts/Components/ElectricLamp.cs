@@ -63,15 +63,15 @@ namespace ElectricWire
         }
 
 
-        private void OnMouseDown()
-        {
-            if (ElectricManager.electricManager != null && ElectricManager.electricManager.CanTriggerComponent())
-            {
-                GetSetIsOn = !GetSetIsOn;
-                UpdateLightState();
-                circuitManager?.CheckCircuitState();
-            }
-        }
+        //private void OnMouseDown()
+        //{
+        //    if (ElectricManager.electricManager != null && ElectricManager.electricManager.CanTriggerComponent())
+        //    {
+        //        GetSetIsOn = !GetSetIsOn;
+        //        UpdateLightState();
+        //        circuitManager?.CheckCircuitState();
+        //    }
+        //}
 
         public void SetLampOn(bool isOn)
         {

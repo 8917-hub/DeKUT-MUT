@@ -1,5 +1,4 @@
-﻿
-//(c8
+﻿//(c8
 
 namespace ElectricWire
 {

@@ -11,8 +11,27 @@ public class CircuitManager : MonoBehaviour
     [Tooltip("DoorRotator to activate when the circuit is completed.")]
     [SerializeField] private DoorRotator doorRotator;
 
+    [Header("UI")]
+    [Tooltip("UIManager to update timer and score.")]
+    [SerializeField] private UIManager uiManager;
+
+    [Header("Timer Settings")]
+    [Tooltip("Set how many minutes the countdown lasts.")]
+    [SerializeField] private float countdownMinutes = 5f;
+
+    [Header("Audio")]
+    [Tooltip("Sound played when the circuit is successfully completed.")]
+    [SerializeField] private AudioSource audioSource;
+
+    [SerializeField] private AudioClip winSound;
+
     [Header("Debug")]
     [SerializeField] private bool verboseLogs = true;
+
+    private bool timerStarted = false;
+    private float remainingTime;
+    private bool circuitCompletedOnce = false;
+    private bool timerExpired = false;
 
     private void Start()
     {
@@ -25,6 +44,38 @@ public class CircuitManager : MonoBehaviour
         if (!transform.IsChildOf(circuitScopeRoot))
         {
             Debug.LogWarning($"⚠️ [{name}] CircuitManager is not a child of its assigned scope root '{circuitScopeRoot.name}'. This may lead to unexpected behavior.");
+        }
+
+        if (uiManager == null)
+        {
+            Debug.LogWarning($"⚠️ [{name}] UIManager not assigned. Timer and score won't be updated.");
+        }
+
+        remainingTime = countdownMinutes * 60f; // Convert minutes to seconds
+    }
+
+    private void Update()
+    {
+        if (timerStarted && !circuitCompletedOnce && !timerExpired)
+        {
+            remainingTime -= Time.deltaTime;
+            remainingTime = Mathf.Max(0, remainingTime);
+
+            if (uiManager != null)
+            {
+                uiManager.UpdateTimerDisplay(remainingTime);
+            }
+
+            if (remainingTime <= 0)
+            {
+                timerExpired = true;
+                timerStarted = false;
+
+                if (verboseLogs)
+                    Debug.Log($"⌛ [{name}] Time expired! Circuit not completed in time.");
+
+                // Optional: failure logic here
+            }
         }
     }
 
@@ -41,14 +92,28 @@ public class CircuitManager : MonoBehaviour
             Debug.Log($"🔎 [{name}] Checking circuit under scope: {circuitScopeRoot.name}");
         }
 
-        // Manually filter to ensure proper scope
-        ElectricComponent[] allComponents = GameObject.FindObjectsOfType<ElectricComponent>(true);
-        ElectricSwitch[] allSwitches = GameObject.FindObjectsOfType<ElectricSwitch>(true);
-        ElectricLamp[] allLamps = GameObject.FindObjectsOfType<ElectricLamp>(true);
+        // Start timer on first check
+        if (!timerStarted)
+        {
+            timerStarted = true;
+            remainingTime = countdownMinutes * 60f;
+            if (verboseLogs) Debug.Log($"⏱️ [{name}] Countdown timer started from {countdownMinutes} minute(s).");
+        }
 
-        ElectricComponent[] components = System.Array.FindAll(allComponents, comp => IsUnderScope(comp.transform));
-        ElectricSwitch[] switches = System.Array.FindAll(allSwitches, sw => IsUnderScope(sw.transform));
-        ElectricLamp[] lamps = System.Array.FindAll(allLamps, lamp => IsUnderScope(lamp.transform));
+        ElectricComponent[] components = System.Array.FindAll(
+            GameObject.FindObjectsOfType<ElectricComponent>(true),
+            comp => IsUnderScope(comp.transform)
+        );
+
+        ElectricSwitch[] switches = System.Array.FindAll(
+            GameObject.FindObjectsOfType<ElectricSwitch>(true),
+            sw => IsUnderScope(sw.transform)
+        );
+
+        ElectricLamp[] lamps = System.Array.FindAll(
+            GameObject.FindObjectsOfType<ElectricLamp>(true),
+            lamp => IsUnderScope(lamp.transform)
+        );
 
         bool allConnected = true;
         foreach (var comp in components)
@@ -106,10 +171,38 @@ public class CircuitManager : MonoBehaviour
                 ? $"✅✅ [{name}] Circuit completed. All bulbs ON and door activated."
                 : $"💤 [{name}] Circuit incomplete. Bulbs OFF and door closed.");
         }
+
+        if (circuitComplete && !circuitCompletedOnce)
+        {
+            circuitCompletedOnce = true;
+            timerStarted = false;
+
+            if (uiManager != null)
+            {
+                int score = CalculateScoreFromTime(remainingTime);
+                uiManager.AddScore(score);
+            }
+
+            // 🔊 Play win sound
+            if (winSound != null && audioSource != null)
+            {
+                audioSource.PlayOneShot(winSound);
+            }
+
+            if (verboseLogs) Debug.Log($"🎉 [{name}] Score awarded based on remaining time: {remainingTime:F1} seconds.");
+        }
     }
 
     private bool IsUnderScope(Transform obj)
     {
         return obj != null && obj.IsChildOf(circuitScopeRoot);
+    }
+
+    private int CalculateScoreFromTime(float timeLeft)
+    {
+        if (timeLeft > 240f) return 100;
+        if (timeLeft > 180f) return 75;
+        if (timeLeft > 120f) return 50;
+        return 25;
     }
 }
