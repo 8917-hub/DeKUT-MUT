@@ -1,5 +1,4 @@
-﻿// (c8)
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -30,6 +29,17 @@ namespace ElectricWire
         private GameObject preview;
         private int actualSegmentPosition = 1;
 
+        [SerializeField] private InputManager inputManager;
+
+        private void Awake()
+        {
+            if (inputManager == null)
+            {
+                Debug.LogWarning("[ElectricWireManager] InputManager not assigned!");
+                return;
+            }
+        }
+
         public void Startup(GameObject newWireGameObject)
         {
             wirePrefab = newWireGameObject;
@@ -37,18 +47,25 @@ namespace ElectricWire
 
         private void Update()
         {
-            RaycastHit hit;
-            if (Cursor.lockState != CursorLockMode.Locked)
+            if (inputManager == null)
             {
-                Ray mouseRay = Camera.main.ScreenPointToRay(Input.mousePosition);
-                Physics.Raycast(mouseRay, out hit, buildRange, Physics.DefaultRaycastLayers);
-            }
-            else
-            {
-                Physics.Raycast(Camera.main.transform.position, Camera.main.transform.forward, out hit, buildRange, Physics.DefaultRaycastLayers);
+                Debug.LogWarning("[ElectricWireManager] No InputManager assigned! Please assign it via inspector.");
+                return;
             }
 
-            if (hit.transform != null && makeConnectorGlow)
+            var inputHandler = inputManager.GetInputHandler();
+            if (inputHandler == null)
+            {
+                Debug.LogWarning("[ElectricWireManager] InputHandler not available from InputManager.");
+                return;
+            }
+
+            RaycastHit hit;
+            Ray ray = inputHandler.GetPointerRay();
+
+            bool hasHit = Physics.Raycast(ray, out hit, buildRange, Physics.DefaultRaycastLayers);
+
+            if (hasHit && makeConnectorGlow)
             {
                 WireConnector wireConnector = hit.transform.GetComponent<WireConnector>();
                 if (wireConnector != null)
@@ -57,15 +74,17 @@ namespace ElectricWire
 
             if (preview != null)
             {
-                if (Input.GetMouseButtonDown(1))
+                if (inputHandler.IsRightClickPressed())
                 {
                     isPlacingWire = false;
                     Destroy(preview);
                     return;
                 }
 
-                if (Vector3.Distance(Camera.main.transform.position, hit.point) <= buildRange)
+                if (hasHit && Vector3.Distance(Camera.main.transform.position, hit.point) <= buildRange)
+                {
                     preview.GetComponent<LineRenderer>().SetPosition(actualSegmentPosition, hit.point);
+                }
                 else
                 {
                     Vector3 inFront = Camera.main.transform.position + Camera.main.transform.forward * buildRange;
@@ -74,12 +93,17 @@ namespace ElectricWire
 
                 bool canBuild = CanBuildThere(hit);
                 foreach (Renderer renderer in preview.GetComponentsInChildren<Renderer>())
+                {
                     renderer.material.color = canBuild ? canBuildColor : cantBuildColor;
+                }
             }
 
-            if (Input.GetMouseButtonDown(0))
+            if (inputHandler.IsLeftClickPressed())
             {
                 if (EventSystem.current.IsPointerOverGameObject())
+                    return;
+
+                if (!hasHit)
                     return;
 
                 if (CanBuildThere(hit))
@@ -90,21 +114,27 @@ namespace ElectricWire
 
                 if (circuitManager != null)
                     go.transform.SetParent(circuitManager.transform);
-                else
+                else if (ElectricManager.electricManager != null)
                     go.transform.SetParent(ElectricManager.electricManager.allConstructionParent.transform);
+                else
+                    Debug.LogWarning("[ElectricWireManager] No ElectricManager found for parenting.");
 
                 if (circuitManager != null)
                     circuitManager.CheckCircuitState();
                 else
-                    Debug.LogWarning("CircuitManager reference is missing!");
+                    Debug.LogWarning("[ElectricWireManager] CircuitManager reference is missing!");
 
                 return;
             }
 
-            if (Input.GetMouseButtonDown(1))
+            if (inputHandler.IsRightClickPressed())
             {
                 Destroy(preview);
-                ElectricManager.electricManager.StopPlacement();
+                if (ElectricManager.electricManager != null)
+                    ElectricManager.electricManager.StopPlacement();
+                else
+                    Debug.LogWarning("[ElectricWireManager] No ElectricManager found to stop placement.");
+
                 return;
             }
         }
@@ -148,10 +178,12 @@ namespace ElectricWire
 
                 if (circuitManager != null)
                     newWire.transform.SetParent(circuitManager.transform);
-                else
+                else if (ElectricManager.electricManager != null)
                     newWire.transform.SetParent(ElectricManager.electricManager.allConstructionParent.transform);
+                else
+                    Debug.LogWarning("[ElectricWireManager] No ElectricManager found for parenting.");
 
-                if (ElectricManager.electricManager.electricUndoRedo != null && !wireControl.skipUndoRedo)
+                if (ElectricManager.electricManager != null && ElectricManager.electricManager.electricUndoRedo != null && !wireControl.skipUndoRedo)
                 {
                     wireControl.instantiatedFrom = wirePrefab;
                     ElectricManager.electricManager.electricUndoRedo.AddToUndoRedo(
@@ -164,7 +196,7 @@ namespace ElectricWire
                     );
                 }
 
-                if (!continueWireAfterPlacement)
+                if (!continueWireAfterPlacement && ElectricManager.electricManager != null)
                     ElectricManager.electricManager.StopPlacement();
             }
             else if (numberOfSegment < wireMaxSegment)

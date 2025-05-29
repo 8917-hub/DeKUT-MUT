@@ -1,7 +1,4 @@
-﻿
-//(c8
-
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.EventSystems;
 
 namespace ElectricWire
@@ -15,74 +12,108 @@ namespace ElectricWire
         private GameObject preview;
         private GameObject lastPrefabUse;
 
+        private InputManager inputManager;
+
         public void Startup(GameObject newComponentGameObject)
         {
             lastPrefabUse = newComponentGameObject;
             preview = Instantiate(newComponentGameObject);
             preview.layer = LayerMask.NameToLayer("Ignore Raycast");
             SetChildLayers(preview.transform, LayerMask.NameToLayer("Ignore Raycast"));
+
+            // Find InputManager automatically if not assigned
+            if (inputManager == null)
+                inputManager = FindInputManagerInScene();
+
+            if (inputManager == null)
+            {
+                Debug.LogWarning("[ElectricComponentManager] No InputManager found on Startup!");
+            }
         }
 
         private void OnDisable()
         {
             Destroy(preview);
         }
-        
+
         private void Update()
         {
-            // If we have a preview update it
-            if (preview != null)
+            if (preview == null)
+                return;
+
+            if (IsCancelPlacementRequested())
             {
-                // Cancel placement
-                if (Input.GetMouseButtonDown(1))
-                {
-                    ElectricManager.electricManager.StopPlacement();
-                    return;
-                }
-
-                RaycastHit hit;
-                if (Cursor.lockState != CursorLockMode.Locked)
-                {
-                    Ray mouseRay = Camera.main.ScreenPointToRay(Input.mousePosition);
-                    Physics.Raycast(mouseRay, out hit, buildRange, Physics.DefaultRaycastLayers);
-                }
-                else
-                    Physics.Raycast(Camera.main.transform.position, Camera.main.transform.forward, out hit, buildRange, Physics.DefaultRaycastLayers);
-
-                if (Vector3.Distance(Camera.main.transform.position, hit.point) <= buildRange)
-                {
-                    float mouseScrollDelta = Input.GetAxis("Mouse ScrollWheel");
-                    if (mouseScrollDelta != 0.0f)
-                        rotationez += mouseScrollDelta;
-
-                    preview.transform.position = hit.point;
-                    preview.transform.rotation = Quaternion.FromToRotation(transform.up, hit.normal) * transform.rotation;
-                    preview.transform.Rotate(0f, rotationez * 100.0f, 0f);
-                }
-                else
-                {
-                    Vector3 inFront = Camera.main.transform.position + Camera.main.transform.forward * buildRange;
-                    preview.transform.position = inFront;
-                }
-            }
-
-            // Place component
-            if (Input.GetMouseButtonDown(0))
-            {
-                // Do nothing if over ui
-                if (EventSystem.current.IsPointerOverGameObject())
-                    return;
-
-                PlaceComponent();
+                ElectricManager.electricManager.StopPlacement();
                 return;
             }
+
+            UpdatePreviewPositionAndRotation();
+
+            if (IsPlaceComponentRequested())
+            {
+                if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+                {
+                    // Ignore clicks on UI
+                    return;
+                }
+                PlaceComponent();
+            }
+        }
+
+        private bool IsCancelPlacementRequested()
+        {
+            if (inputManager == null)
+            {
+                Debug.LogWarning("[ElectricComponentManager] InputManager is null on IsCancelPlacementRequested");
+                return false;
+            }
+            return inputManager.GetInputHandler().IsRightClickPressed();
+        }
+
+        private bool IsPlaceComponentRequested()
+        {
+            if (inputManager == null)
+            {
+                Debug.LogWarning("[ElectricComponentManager] InputManager is null on IsPlaceComponentRequested");
+                return false;
+            }
+            return inputManager.GetInputHandler().IsLeftClickPressed();
+        }
+
+        private void UpdatePreviewPositionAndRotation()
+        {
+            RaycastHit hit;
+            Ray pointerRay = inputManager?.GetInputHandler().GetPointerRay() ?? new Ray();
+
+            bool hitDetected = Physics.Raycast(pointerRay, out hit, buildRange, Physics.DefaultRaycastLayers);
+
+            if (hitDetected && Vector3.Distance(Camera.main.transform.position, hit.point) <= buildRange)
+            {
+                float mouseScrollDelta = GetScrollInput();
+                if (mouseScrollDelta != 0.0f)
+                    rotationez += mouseScrollDelta;
+
+                preview.transform.position = hit.point;
+                preview.transform.rotation = Quaternion.FromToRotation(transform.up, hit.normal) * transform.rotation;
+                preview.transform.Rotate(0f, rotationez * 100.0f, 0f);
+            }
+            else
+            {
+                Vector3 inFront = Camera.main.transform.position + Camera.main.transform.forward * buildRange;
+                preview.transform.position = inFront;
+            }
+        }
+
+        private float GetScrollInput()
+        {
+            // No scroll input abstraction yet, fallback to default Input system for mouse wheel
+            return Input.GetAxis("Mouse ScrollWheel");
         }
 
         private void PlaceComponent()
         {
-            GameObject go = Instantiate(lastPrefabUse, preview.transform.position, preview.transform.rotation, ElectricManager.electricManager.allConstructionParent.transform);
+            var go = Instantiate(lastPrefabUse, preview.transform.position, preview.transform.rotation, ElectricManager.electricManager.allConstructionParent.transform);
 
-            // Undo/Redo listing
             if (ElectricManager.electricManager.electricUndoRedo != null)
             {
                 ElectricComponent electricComponent = go.GetComponent<ElectricComponent>();
@@ -110,6 +141,12 @@ namespace ElectricWire
                 child.gameObject.layer = layer;
                 SetChildLayers(child, layer);
             }
+        }
+
+        private InputManager FindInputManagerInScene()
+        {
+            // Prefer using InputManager if present in the scene
+            return FindObjectOfType<InputManager>();
         }
     }
 }

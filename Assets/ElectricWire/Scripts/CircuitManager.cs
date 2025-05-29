@@ -101,17 +101,17 @@ public class CircuitManager : MonoBehaviour
         }
 
         ElectricComponent[] components = System.Array.FindAll(
-            GameObject.FindObjectsOfType<ElectricComponent>(true),
+            GameObject.FindObjectsByType<ElectricComponent>(FindObjectsInactive.Include, FindObjectsSortMode.None),
             comp => IsUnderScope(comp.transform)
         );
 
         ElectricSwitch[] switches = System.Array.FindAll(
-            GameObject.FindObjectsOfType<ElectricSwitch>(true),
+            GameObject.FindObjectsByType<ElectricSwitch>(FindObjectsInactive.Include, FindObjectsSortMode.None),
             sw => IsUnderScope(sw.transform)
         );
 
         ElectricLamp[] lamps = System.Array.FindAll(
-            GameObject.FindObjectsOfType<ElectricLamp>(true),
+            GameObject.FindObjectsByType<ElectricLamp>(FindObjectsInactive.Include, FindObjectsSortMode.None),
             lamp => IsUnderScope(lamp.transform)
         );
 

@@ -26,6 +26,8 @@ namespace ElectricWire
         private bool flightMode = false;
         private bool spacePressed = false;
 
+        private InputManager inputManager;
+
         void Start()
         {
             rb = GetComponent<Rigidbody>();
@@ -36,6 +38,12 @@ namespace ElectricWire
 
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
+
+            inputManager = FindObjectOfType<InputManager>();
+            if (inputManager == null)
+            {
+                Debug.LogError("InputManager not found. Please ensure InputManager is present in the scene.");
+            }
         }
 
         void Update()
@@ -49,7 +57,10 @@ namespace ElectricWire
             HandleModeToggles();
             HandleZoomScroll();
 
-            spacePressed = Input.GetKey(KeyCode.Space);
+            if (Input.GetKey(KeyCode.Space))
+                spacePressed = true;
+            else
+                spacePressed = false;
         }
 
         void FixedUpdate()
@@ -83,20 +94,38 @@ namespace ElectricWire
         {
             if (Cursor.lockState != CursorLockMode.Locked) return;
 
-            xRotation += Input.GetAxis("Mouse X") * lookSensitivity;
+            if (inputManager == null)
+            {
+                Debug.LogWarning("No InputManager available for look.");
+                return;
+            }
+
+            var inputHandler = inputManager.GetInputHandler();
+            Vector2 lookInput = inputHandler.GetLook();
+            xRotation += lookInput.x * lookSensitivity;
             transform.rotation = Quaternion.Euler(0f, xRotation, 0f);
 
-            yRotation -= Input.GetAxis("Mouse Y") * lookSensitivity;
+            yRotation -= lookInput.y * lookSensitivity;
             yRotation = Mathf.Clamp(yRotation, -90f, 90f);
             cameraHolder.localRotation = Quaternion.Euler(yRotation, 0f, 0f);
         }
 
         void HandleMovement()
         {
-            Vector3 input = new Vector3(Input.GetAxis("Horizontal"), 0, Input.GetAxis("Vertical")).normalized;
+            if (inputManager == null)
+            {
+                Debug.LogWarning("No InputManager available for movement.");
+                return;
+            }
+
+            var inputHandler = inputManager.GetInputHandler();
+            Vector2 movementInput = inputHandler.GetMovement();
+            Vector3 input = new Vector3(movementInput.x, 0, movementInput.y).normalized;
 
             Vector3 moveDir = transform.TransformDirection(input);
-            float speed = Input.GetKey(KeyCode.LeftShift) ? runSpeed : walkSpeed;
+
+            bool isRunning = Input.GetKey(KeyCode.LeftShift);
+            float speed = isRunning ? runSpeed : walkSpeed;
 
             Vector3 move = moveDir * speed * Time.fixedDeltaTime;
 
@@ -104,6 +133,7 @@ namespace ElectricWire
             {
                 if (spacePressed)
                     move += Vector3.up * speed * Time.fixedDeltaTime;
+
                 if (Input.GetKey(KeyCode.C))
                     move -= Vector3.up * speed * Time.fixedDeltaTime;
 
@@ -120,13 +150,16 @@ namespace ElectricWire
 
         void HandleJump()
         {
-            isGrounded = Physics.CheckCapsule(capsuleCollider.bounds.center,
+            isGrounded = Physics.CheckCapsule(
+                capsuleCollider.bounds.center,
                 new Vector3(capsuleCollider.bounds.center.x, capsuleCollider.bounds.min.y, capsuleCollider.bounds.center.z),
                 0.1f);
 
             if (spacePressed && isGrounded && !flightMode)
             {
-                rb.linearVelocity = new Vector3(rb.linearVelocity.x, jumpForce, rb.linearVelocity.z);
+                Vector3 v = rb.linearVelocity;
+                v.y = jumpForce;
+                rb.linearVelocity = v;
             }
         }
 
@@ -150,10 +183,16 @@ namespace ElectricWire
         void HandleModeToggles()
         {
             if (Input.GetKeyDown(KeyCode.G))
+            {
                 rb.useGravity = !rb.useGravity;
+                Debug.Log($"Gravity toggled: {rb.useGravity}");
+            }
 
             if (Input.GetKeyDown(KeyCode.Z))
+            {
                 flightMode = !flightMode;
+                Debug.Log($"Flight mode toggled: {flightMode}");
+            }
         }
 
         void HandleZoomScroll()

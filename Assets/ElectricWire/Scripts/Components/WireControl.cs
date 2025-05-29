@@ -228,26 +228,34 @@ namespace ElectricWire
 
         private void Update()
         {
-            if (Input.GetMouseButtonDown(1)) // Right click
+            // Use the InputManager's IInputHandler for right-click detection
+            var inputManager = FindObjectOfType<InputManager>();
+            if (inputManager == null) return;
+
+            var inputHandler = inputManager.GetInputHandler();
+            if (inputHandler == null) return;
+
+            if (inputHandler.IsRightClickPressed())
             {
-                Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-                if (Physics.Raycast(ray, out RaycastHit hit))
+            Ray ray = inputHandler.GetPointerRay();
+            if (Physics.Raycast(ray, out RaycastHit hit))
+            {
+                if (hit.collider.transform.IsChildOf(transform))
                 {
-                    if (hit.collider.transform.IsChildOf(transform))
-                    {
-                        DisconnectWire();
+                DisconnectWire();
 
-                        ElectricUndoRedo undoRedo = FindFirstObjectByType<ElectricUndoRedo>();
-                        if (undoRedo != null)
-                        {
-                            undoRedo.RemoveFromUndoRedo(gameObject);
-                        }
+                var undoRedo = FindFirstObjectByType<ElectricUndoRedo>();
+                if (undoRedo != null)
+                {
+                    undoRedo.RemoveFromUndoRedo(gameObject);
+                }
 
-                        circuitManager?.CheckCircuitState();
-                        Destroy(gameObject);
-                    }
+                circuitManager?.CheckCircuitState();
+                Destroy(gameObject);
                 }
             }
+            }
         }
+
     }
 }
