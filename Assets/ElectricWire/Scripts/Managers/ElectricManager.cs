@@ -1,8 +1,4 @@
-﻿
-//(c8
-
-
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
@@ -54,7 +50,10 @@ namespace ElectricWire
 
         private void Awake()
         {
-            if (electricManager != null && electricManager != this) Destroy(gameObject); else electricManager = this;
+            if (electricManager != null && electricManager != this)
+                Destroy(gameObject);
+            else
+                electricManager = this;
 
             allConstructionParent = new GameObject();
             allConstructionParent.name = "AllConstruction";
@@ -73,15 +72,11 @@ namespace ElectricWire
 
         public void WriteAllJsonData(string fileName)
         {
-            // Each object contain 1 line for prefabname, position, rotation
-            // And a second line is for data
-
             fileName += ".ewdata";
             string path = Path.Combine(Application.streamingAssetsPath, fileName);
 
             StreamWriter writer = new StreamWriter(path, false);
 
-            // Write components
             ElectricComponent[] electricComponents = allConstructionParent.GetComponentsInChildren<ElectricComponent>();
             for (int i = 0; i < electricComponents.Length; i++)
             {
@@ -90,13 +85,9 @@ namespace ElectricWire
 
                 writer.WriteLine(electricComponents[i].GetJsonPosition());
                 var componentData = electricComponents[i].GetComponent<ISaveJsonData>();
-                if (componentData != null)
-                    writer.WriteLine(componentData.GetJsonData());
-                else
-                    writer.WriteLine("");
+                writer.WriteLine(componentData != null ? componentData.GetJsonData() : "");
             }
 
-            // Write wires
             WireControl[] wireControls = allConstructionParent.GetComponentsInChildren<WireControl>();
             for (int i = 0; i < wireControls.Length; i++)
             {
@@ -105,15 +96,11 @@ namespace ElectricWire
 
                 writer.WriteLine(wireControls[i].GetJsonPosition());
                 var wireData = wireControls[i].GetComponent<ISaveJsonData>();
-                if (wireData != null)
-                    writer.WriteLine(wireData.GetJsonData());
-                else
-                    writer.WriteLine("");
+                writer.WriteLine(wireData != null ? wireData.GetJsonData() : "");
             }
 
             writer.Close();
 
-            // If menu visible refresh
             if (UILoadMenu.uiLoadMenu.panel.activeSelf)
                 LoadAllJsonData();
         }
@@ -151,11 +138,8 @@ namespace ElectricWire
 
         public void ClearAllJsonData()
         {
-            // Remove all components already in scene
             DestroyImmediate(allConstructionParent);
-            allConstructionParent = null;
-            allConstructionParent = new GameObject();
-            allConstructionParent.name = "AllConstruction";
+            allConstructionParent = new GameObject { name = "AllConstruction" };
 
             if (electricUndoRedo != null)
                 electricUndoRedo.ClearUndoRedo();
@@ -171,57 +155,90 @@ namespace ElectricWire
 
         #endregion
 
-        public void OnClickTargetInfoButtonUI()
-        {
-            if (actualManager != null)
-                Destroy(actualManager);
+        #region New Input-Agnostic Methods
 
-            actualManager = Instantiate(targetInfoManager);
-            SetText("[INFO]");
+        public void EnterInfoMode()
+        {
+            SetActiveManager(targetInfoManager, "[INFO]");
         }
 
-        public void OnClickRemoveButtonUI()
+        public void EnterRemoveMode()
         {
-            if (actualManager != null)
-                Destroy(actualManager);
-
-            actualManager = Instantiate(removeManager);
-            SetText("[REMOVE OBJECT]");
+            SetActiveManager(removeManager, "[REMOVE OBJECT]");
         }
 
-        public void OnClickWireButtonUI(GameObject objectPrefab)
+        public void EnterWirePlacementMode(GameObject wirePrefab)
         {
-            if (actualManager != null)
-                Destroy(actualManager);
-
-            actualManager = Instantiate(wireManager);
-            actualManager.GetComponent<ElectricWireManager>().Startup(objectPrefab);
-            SetText("Build: " + objectPrefab.name);
+            SetActiveManager(wireManager, $"Build: {wirePrefab.name}");
+            actualManager.GetComponent<ElectricWireManager>().Startup(wirePrefab);
         }
 
-        public void OnClickComponentButtonUI(GameObject objectPrefab)
+        public void EnterComponentPlacementMode(GameObject componentPrefab)
         {
-            if (actualManager != null)
-                Destroy(actualManager);
-
-            actualManager = Instantiate(componentManager);
-            actualManager.GetComponent<ElectricComponentManager>().Startup(objectPrefab);
-            SetText("Build: " + objectPrefab.name);
+            SetActiveManager(componentManager, $"Build: {componentPrefab.name}");
+            actualManager.GetComponent<ElectricComponentManager>().Startup(componentPrefab);
         }
 
         public void StopPlacement()
         {
             SetText("");
-            Destroy(actualManager);
+            if (actualManager != null)
+            {
+                Destroy(actualManager);
+                actualManager = null;
+            }
         }
+
+        private void SetActiveManager(GameObject managerPrefab, string label)
+        {
+            if (actualManager != null)
+                Destroy(actualManager);
+
+            actualManager = Instantiate(managerPrefab);
+            SetText(label);
+        }
+
+        #endregion
+
+        #region Deprecated UI Button Methods
+
+        public void OnClickTargetInfoButtonUI()
+        {
+            Debug.LogWarning("[DEPRECATED] Use EnterInfoMode() instead of OnClickTargetInfoButtonUI().");
+            EnterInfoMode();
+        }
+
+        public void OnClickRemoveButtonUI()
+        {
+            Debug.LogWarning("[DEPRECATED] Use EnterRemoveMode() instead of OnClickRemoveButtonUI().");
+            EnterRemoveMode();
+        }
+
+        public void OnClickWireButtonUI(GameObject objectPrefab)
+        {
+            Debug.LogWarning("[DEPRECATED] Use EnterWirePlacementMode(prefab) instead of OnClickWireButtonUI().");
+            EnterWirePlacementMode(objectPrefab);
+        }
+
+        public void OnClickComponentButtonUI(GameObject objectPrefab)
+        {
+            Debug.LogWarning("[DEPRECATED] Use EnterComponentPlacementMode(prefab) instead of OnClickComponentButtonUI().");
+            EnterComponentPlacementMode(objectPrefab);
+        }
+
+        public void OnClickStopPlacement()
+        {
+            Debug.LogWarning("[DEPRECATED] Use StopPlacement() instead of OnClickStopPlacement().");
+            StopPlacement();
+        }
+
+        #endregion
 
         public void SetText(string newText)
         {
-            // Background
             if (infoText != null)
             {
                 infoText.text = newText;
-                // Foreground
                 if (infoText.transform.childCount > 0 && infoText.transform.GetChild(0) != null)
                     infoText.transform.GetChild(0).GetComponent<Text>().text = newText;
             }
