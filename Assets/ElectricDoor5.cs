@@ -1,8 +1,8 @@
-﻿//(c8
+//(c8
 
 namespace ElectricWire
 {
-    public class ElectricDoor : ElectricComponent
+    public class ElectricDoor5 : ElectricComponent
     {
         public bool oneSideOnlyConnection = false;
 
