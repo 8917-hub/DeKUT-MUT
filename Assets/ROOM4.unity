@@ -844,6 +844,7 @@ MonoBehaviour:
   countdownMinutes: 5
   audioSource: {fileID: 74857524}
   winSound: {fileID: 8300000, guid: 7fead176895fa3e4bab0feacf7719d2b, type: 3}
+  nextSceneName: ROOM5
   verboseLogs: 1
 --- !u!4 &299042969
 Transform:
@@ -948,6 +949,72 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 1714376981}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &430584854 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8246126686169128002, guid: 20a0e0bf608f08041a9d09d71294137a,
+    type: 3}
+  m_PrefabInstance: {fileID: 1714376981}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &430584855
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 430584854}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f44c8c6633fa9454c9d487e54e7aac79, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  instantiatedFrom: {fileID: 0}
+  skipSave: 0
+  skipUndoRedo: 0
+  _isEnergized: 0
+  _isOn: 0
+  drainEnergy: 0
+  generateEnergy: 0
+  onEnergized:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 2058247238}
+        m_TargetAssemblyTypeName: ElectricWire.DoorRotator, Assembly-CSharp
+        m_MethodName: TurnOnOff
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  onTurnOnOff:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 2058247238}
+        m_TargetAssemblyTypeName: ElectricWire.DoorRotator, Assembly-CSharp
+        m_MethodName: TurnOnOff
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  onTurnOnOffOnlyWhenEnergized:
+    m_PersistentCalls:
+      m_Calls: []
+  wireConnectorInput: []
+  wireConnectorOutput: []
+  wireInput: []
+  wireOutput: []
+  wireInputIsConnected: 
+  wireOutputIsConnected: 
+  oneSideOnlyConnection: 0
+  nextSceneName: ROOM5
 --- !u!1 &494621626
 GameObject:
   m_ObjectHideFlags: 0
@@ -3902,6 +3969,7 @@ MonoBehaviour:
   wireInputIsConnected: 
   wireOutputIsConnected: 
   oneSideOnlyConnection: 0
+  nextSceneName: ROOM5
 --- !u!1001 &1714376981
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4034,7 +4102,11 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 932753570}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8246126686169128002, guid: 20a0e0bf608f08041a9d09d71294137a,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 430584855}
   m_SourcePrefab: {fileID: 100100000, guid: 20a0e0bf608f08041a9d09d71294137a, type: 3}
 --- !u!1 &1746534260 stripped
 GameObject:

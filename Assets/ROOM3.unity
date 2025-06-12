@@ -3068,6 +3068,7 @@ MonoBehaviour:
   wireInputIsConnected: 
   wireOutputIsConnected: 
   oneSideOnlyConnection: 0
+  nextSceneName: ROOM4
 --- !u!1 &1634491655
 GameObject:
   m_ObjectHideFlags: 0
@@ -3805,6 +3806,12 @@ GameObject:
     type: 3}
   m_PrefabInstance: {fileID: 1826172050}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1892086709 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8246126686169128002, guid: 20a0e0bf608f08041a9d09d71294137a,
+    type: 3}
+  m_PrefabInstance: {fileID: 2036921364}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1904071124
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3950,6 +3957,7 @@ MonoBehaviour:
   countdownMinutes: 5
   audioSource: {fileID: 1278002306}
   winSound: {fileID: 8300000, guid: 7fead176895fa3e4bab0feacf7719d2b, type: 3}
+  nextSceneName: ROOM4
   verboseLogs: 1
 --- !u!1001 &1990964460
 PrefabInstance:
@@ -4518,7 +4526,11 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 1704317436}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8246126686169128002, guid: 20a0e0bf608f08041a9d09d71294137a,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2036921368}
   m_SourcePrefab: {fileID: 100100000, guid: 20a0e0bf608f08041a9d09d71294137a, type: 3}
 --- !u!114 &2036921365 stripped
 MonoBehaviour:
@@ -4538,6 +4550,66 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 2036921364}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &2036921368
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1892086709}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3751cee6945c3e46b12148f05f30f94, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  instantiatedFrom: {fileID: 0}
+  skipSave: 0
+  skipUndoRedo: 0
+  _isEnergized: 0
+  _isOn: 0
+  drainEnergy: 0
+  generateEnergy: 0
+  onEnergized:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 2036921365}
+        m_TargetAssemblyTypeName: ElectricWire.DoorRotator, Assembly-CSharp
+        m_MethodName: TurnOnOff
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  onTurnOnOff:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 473274409}
+        m_TargetAssemblyTypeName: ElectricWire.DoorRotator, Assembly-CSharp
+        m_MethodName: TurnOnOff
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  onTurnOnOffOnlyWhenEnergized:
+    m_PersistentCalls:
+      m_Calls: []
+  wireConnectorInput: []
+  wireConnectorOutput: []
+  wireInput: []
+  wireOutput: []
+  wireInputIsConnected: 
+  wireOutputIsConnected: 
+  oneSideOnlyConnection: 0
+  nextSceneName: ROOM4
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

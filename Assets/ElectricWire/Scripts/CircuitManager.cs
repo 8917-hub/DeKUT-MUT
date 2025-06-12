@@ -1,29 +1,28 @@
 ﻿using UnityEngine;
+using UnityEngine.SceneManagement;
 using ElectricWire;
 
 public class CircuitManager : MonoBehaviour
 {
     [Header("Circuit Scope")]
-    [Tooltip("Only components under this GameObject will be considered in the circuit.")]
     [SerializeField] private Transform circuitScopeRoot;
 
     [Header("Door Control")]
-    [Tooltip("DoorRotator to activate when the circuit is completed.")]
     [SerializeField] private DoorRotator doorRotator;
 
     [Header("UI")]
-    [Tooltip("UIManager to update timer and score.")]
     [SerializeField] private UIManager uiManager;
 
     [Header("Timer Settings")]
-    [Tooltip("Set how many minutes the countdown lasts.")]
     [SerializeField] private float countdownMinutes = 5f;
 
     [Header("Audio")]
-    [Tooltip("Sound played when the circuit is successfully completed.")]
     [SerializeField] private AudioSource audioSource;
-
     [SerializeField] private AudioClip winSound;
+
+    [Header("Scene Transition")]
+    [Tooltip("Name of the next scene to load when circuit is completed.")]
+    [SerializeField] private string nextSceneName;
 
     [Header("Debug")]
     [SerializeField] private bool verboseLogs = true;
@@ -32,6 +31,7 @@ public class CircuitManager : MonoBehaviour
     private float remainingTime;
     private bool circuitCompletedOnce = false;
     private bool timerExpired = false;
+    private bool sceneLoaded = false;
 
     private void Start()
     {
@@ -51,7 +51,7 @@ public class CircuitManager : MonoBehaviour
             Debug.LogWarning($"⚠️ [{name}] UIManager not assigned. Timer and score won't be updated.");
         }
 
-        remainingTime = countdownMinutes * 60f; // Convert minutes to seconds
+        remainingTime = countdownMinutes * 60f;
     }
 
     private void Update()
@@ -73,8 +73,6 @@ public class CircuitManager : MonoBehaviour
 
                 if (verboseLogs)
                     Debug.Log($"⌛ [{name}] Time expired! Circuit not completed in time.");
-
-                // Optional: failure logic here
             }
         }
     }
@@ -92,7 +90,6 @@ public class CircuitManager : MonoBehaviour
             Debug.Log($"🔎 [{name}] Checking circuit under scope: {circuitScopeRoot.name}");
         }
 
-        // Start timer on first check
         if (!timerStarted)
         {
             timerStarted = true;
@@ -129,25 +126,17 @@ public class CircuitManager : MonoBehaviour
             }
         }
 
-        bool allSwitchesOn = true;
-        if (switches.Length == 0)
+        bool allSwitchesOn = switches.Length > 0;
+        foreach (var sw in switches)
         {
-            if (verboseLogs) Debug.LogWarning($"⚠️ [{name}] No switches found in this circuit.");
-            allSwitchesOn = false;
-        }
-        else
-        {
-            foreach (var sw in switches)
+            if (!sw.IsOn())
             {
-                if (!sw.IsOn())
-                {
-                    if (verboseLogs) Debug.Log($"🔌 [{name}] Switch '{sw.name}' is OFF.");
-                    allSwitchesOn = false;
-                }
-                else
-                {
-                    if (verboseLogs) Debug.Log($"🔌 [{name}] Switch '{sw.name}' is ON.");
-                }
+                if (verboseLogs) Debug.Log($"🔌 [{name}] Switch '{sw.name}' is OFF.");
+                allSwitchesOn = false;
+            }
+            else
+            {
+                if (verboseLogs) Debug.Log($"🔌 [{name}] Switch '{sw.name}' is ON.");
             }
         }
 
@@ -177,19 +166,47 @@ public class CircuitManager : MonoBehaviour
             circuitCompletedOnce = true;
             timerStarted = false;
 
+            int score = CalculateScoreFromTime(remainingTime);
+
             if (uiManager != null)
             {
-                int score = CalculateScoreFromTime(remainingTime);
                 uiManager.AddScore(score);
             }
 
-            // 🔊 Play win sound
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.AddScore(score);
+                GameManager.Instance.timeRemaining = remainingTime;
+                GameManager.Instance.RecordLevelCompletion();
+            }
+
             if (winSound != null && audioSource != null)
             {
                 audioSource.PlayOneShot(winSound);
             }
 
-            if (verboseLogs) Debug.Log($"🎉 [{name}] Score awarded based on remaining time: {remainingTime:F1} seconds.");
+            if (verboseLogs)
+            {
+                Debug.Log($"🎉 [{name}] Score awarded based on remaining time: {remainingTime:F1} seconds.");
+            }
+
+            // ✅ Load next scene if specified
+            if (!sceneLoaded && !string.IsNullOrEmpty(nextSceneName))
+            {
+                sceneLoaded = true;
+                if (verboseLogs) Debug.Log($"🌐 [{name}] Loading next scene: {nextSceneName}");
+                SceneManager.LoadScene(nextSceneName);
+            }
+        }
+    }
+
+    public void TriggerSceneTransition(string sceneName)
+    {
+        if (!sceneLoaded)
+        {
+            sceneLoaded = true;
+            if (verboseLogs) Debug.Log($"🌐 [{name}] Scene transition triggered externally to: {sceneName}");
+            SceneManager.LoadScene(sceneName);
         }
     }
 

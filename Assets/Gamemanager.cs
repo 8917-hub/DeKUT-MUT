@@ -1,20 +1,38 @@
 ﻿using UnityEngine;
-using UnityEngine.UI;
+using TMPro;
 
 public class GameManager : MonoBehaviour
 {
-    public float timeRemaining = 300f; // 5 minutes
-    public int score = 0;
+    public static GameManager Instance;
 
-    public Text timerText;
-    public Text scoreText;
+    public float totalTime = 0f;
+    public float timeRemaining = 300f; // Default per level
+    public int totalScore = 0;
+
+    public TMP_Text timerText;
+    public TMP_Text scoreText;
+
+    public int score => totalScore; // For compatibility with scripts expecting .score
 
     public bool isGameActive = true;
+
+    private void Awake()
+    {
+        // Singleton setup
+        if (Instance == null)
+        {
+            Instance = this;
+            DontDestroyOnLoad(gameObject);
+        }
+        else
+        {
+            Destroy(gameObject); // Prevent duplicates
+        }
+    }
 
     private void Update()
     {
         if (!isGameActive) return;
-
         HandleTimer();
     }
 
@@ -35,6 +53,8 @@ public class GameManager : MonoBehaviour
 
     private void UpdateTimerUI()
     {
+        if (timerText == null) return;
+
         int minutes = Mathf.FloorToInt(timeRemaining / 60f);
         int seconds = Mathf.FloorToInt(timeRemaining % 60f);
         timerText.text = $"Time: {minutes:00}:{seconds:00}";
@@ -43,17 +63,56 @@ public class GameManager : MonoBehaviour
     private void GameOver()
     {
         Debug.Log("⏰ Time's up!");
-        // Trigger any game over UI or logic
+        // Optional: Handle game over (show UI, disable input, etc.)
     }
 
     public void AddScore(int amount)
     {
-        score += amount;
+        totalScore += amount;
         UpdateScoreUI();
     }
 
     private void UpdateScoreUI()
     {
-        scoreText.text = $"Score: {score}";
+        if (scoreText != null)
+        {
+            scoreText.text = $"Score: {totalScore}";
+        }
+    }
+
+    public void AddTimeUsed(float timeUsed)
+    {
+        totalTime += timeUsed;
+        Debug.Log($"⏱️ Total time used so far: {totalTime:F2} seconds");
+    }
+
+    /// <summary>
+    /// Called when transitioning to a new room/level.
+    /// Records time used and resets for next round.
+    /// </summary>
+    public void RecordLevelCompletion()
+    {
+        float timeUsedThisRoom = 300f - timeRemaining;
+        totalTime += timeUsedThisRoom;
+        Debug.Log($"✅ Room complete. Time used: {timeUsedThisRoom:F2}s | Total: {totalTime:F2}s");
+
+        ResetForNextRoom();
+    }
+
+    public void ResetForNextRoom()
+    {
+        timeRemaining = 300f;
+        isGameActive = true;
+    }
+
+    /// <summary>
+    /// Assigns external UI elements (e.g. from a scene's UIManager).
+    /// </summary>
+    public void AssignUI(TMP_Text timer, TMP_Text score)
+    {
+        timerText = timer;
+        scoreText = score;
+        UpdateTimerUI();
+        UpdateScoreUI();
     }
 }

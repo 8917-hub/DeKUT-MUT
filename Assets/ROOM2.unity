@@ -865,10 +865,10 @@ AudioSource:
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
-  m_PlayOnAwake: 0
+  m_PlayOnAwake: 1
   m_Volume: 1
   m_Pitch: 1
-  Loop: 0
+  Loop: 1
   Mute: 0
   Spatialize: 0
   SpatializePostEffects: 0
@@ -3043,6 +3043,7 @@ MonoBehaviour:
   countdownMinutes: 5
   audioSource: {fileID: 1374981223}
   winSound: {fileID: 8300000, guid: 7fead176895fa3e4bab0feacf7719d2b, type: 3}
+  nextSceneName: ROOM3
   verboseLogs: 1
 --- !u!4 &1446909734 stripped
 Transform:
@@ -3097,6 +3098,7 @@ MonoBehaviour:
   wireInputIsConnected: 
   wireOutputIsConnected: 
   oneSideOnlyConnection: 0
+  nextSceneName: ROOM3
 --- !u!1 &1512621507
 GameObject:
   m_ObjectHideFlags: 0
@@ -3476,6 +3478,7 @@ MonoBehaviour:
   wireInputIsConnected: 
   wireOutputIsConnected: 
   oneSideOnlyConnection: 0
+  nextSceneName: ROOM3
 --- !u!1 &1724027066
 GameObject:
   m_ObjectHideFlags: 0

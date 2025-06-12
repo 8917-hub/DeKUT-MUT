@@ -8,7 +8,7 @@ namespace ElectricWire
         public bool oneSideOnlyConnection = false;
 
         [Tooltip("Exact name of the scene to load when door opens")]
-        public string nextSceneName = "ROOM4"; // Make sure this matches your scene name exactly
+        public string nextSceneName = "ROOM2";
 
         private bool previousState = false;
 
@@ -17,8 +17,6 @@ namespace ElectricWire
         public override void DisconnectWire(bool isInput, int index)
         {
             base.DisconnectWire(isInput, index);
-
-            // We unenergize by ourself
             GetSetIsEnergized = false;
             SetIsOn(GetSetIsEnergized);
         }
@@ -48,8 +46,20 @@ namespace ElectricWire
             if (isOn && !previousState)
             {
                 previousState = true;
-                Debug.Log("Door opened! Attempting to load scene: " + nextSceneName);
-                SceneManager.LoadScene(nextSceneName);
+                Debug.Log("Door opened!");
+
+                if (!string.IsNullOrEmpty(nextSceneName) && SceneManager.GetActiveScene().name != nextSceneName)
+                {
+                    var cm = GameObject.FindObjectOfType<CircuitManager>();
+                    if (cm != null)
+                    {
+                        cm.TriggerSceneTransition(nextSceneName);
+                    }
+                    else
+                    {
+                        SceneManager.LoadScene(nextSceneName);
+                    }
+                }
             }
             else if (!isOn)
             {
