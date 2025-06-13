@@ -1,5 +1,6 @@
 using UnityEngine;
 using TMPro;
+using System.IO;
 
 public class UIManager : MonoBehaviour
 {
@@ -11,6 +12,14 @@ public class UIManager : MonoBehaviour
     [SerializeField] private TMP_Text scoreText;
 
     private int currentScore = 0;
+    private string scoreFilePath;
+
+    private void Awake()
+    {
+        scoreFilePath = Path.Combine(Application.persistentDataPath, "score.json");
+        LoadScore();
+        UpdateScoreText();
+    }
 
     /// <summary>
     /// Updates the timer display in MM:SS format.
@@ -23,28 +32,67 @@ public class UIManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Adds to the current score and updates the display.
+    /// Adds to the current score and updates the display and JSON file.
     /// </summary>
     public void AddScore(int amount)
     {
         currentScore += amount;
-        scoreText.text = $"Score: {currentScore}";
+        SaveScore();
+        UpdateScoreText();
     }
 
     /// <summary>
-    /// Optionally used to reset score to 0 (e.g. between levels).
+    /// Resets score to 0, updates display and JSON file.
     /// </summary>
     public void ResetScore()
     {
         currentScore = 0;
+        SaveScore();
         scoreText.text = "Score: 0";
     }
 
     /// <summary>
-    /// Optionally used to clear or reset the timer UI.
+    /// Clears the timer display.
     /// </summary>
     public void ClearTimer()
     {
         timerText.text = "Time: 00:00";
+    }
+
+    /// <summary>
+    /// Updates the score UI text.
+    /// </summary>
+    private void UpdateScoreText()
+    {
+        scoreText.text = $"Score: {currentScore}";
+    }
+
+    /// <summary>
+    /// Loads score from a JSON file if it exists.
+    /// </summary>
+    private void LoadScore()
+    {
+        if (File.Exists(scoreFilePath))
+        {
+            string json = File.ReadAllText(scoreFilePath);
+            ScoreData data = JsonUtility.FromJson<ScoreData>(json);
+            currentScore = data.score;
+        }
+    }
+
+    /// <summary>
+    /// Saves the current score to a JSON file.
+    /// </summary>
+    private void SaveScore()
+    {
+        ScoreData data = new ScoreData { score = currentScore };
+        string json = JsonUtility.ToJson(data);
+        File.WriteAllText(scoreFilePath, json);
+    }
+
+    [System.Serializable]
+    private class ScoreData
+    {
+        public int score;
     }
 }

@@ -16,8 +16,12 @@ namespace ElectricWire
         private Color cantBuildColor = Color.red;
         private int buildRange = 100;
 
-        [SerializeField] private GameObject wirePrefab;
+        [Header("Wire Prefabs")]
+        [SerializeField] private GameObject liveWirePrefab;
+        [SerializeField] private GameObject neutralWirePrefab;
+
         [SerializeField] private CircuitManager circuitManager;
+        [SerializeField] private InputManager inputManager;
 
         private bool isPlacingWire = false;
         private int numberOfSegment = 0;
@@ -29,7 +33,35 @@ namespace ElectricWire
         private GameObject preview;
         private int actualSegmentPosition = 1;
 
-        [SerializeField] private InputManager inputManager;
+        // Allows runtime assignment from external scripts without breaking compatibility
+        public void Startup(GameObject newWireGameObject)
+        {
+            if (newWireGameObject == null)
+            {
+                Debug.LogWarning("[ElectricWireManager] Startup called with null GameObject.");
+                return;
+            }
+
+            // Heuristic: assign based on tag or name
+            string lowerName = newWireGameObject.name.ToLower();
+
+            if (lowerName.Contains("neutral"))
+            {
+                neutralWirePrefab = newWireGameObject;
+                Debug.Log("[ElectricWireManager] Neutral wire prefab set via Startup().");
+            }
+            else if (lowerName.Contains("live"))
+            {
+                liveWirePrefab = newWireGameObject;
+                Debug.Log("[ElectricWireManager] Live wire prefab set via Startup().");
+            }
+            else
+            {
+                // If unknown, default to liveWirePrefab
+                liveWirePrefab = newWireGameObject;
+                Debug.LogWarning("[ElectricWireManager] Could not determine wire type from name. Defaulting to live wire.");
+            }
+        }
 
         private void Awake()
         {
@@ -38,11 +70,6 @@ namespace ElectricWire
                 Debug.LogWarning("[ElectricWireManager] InputManager not assigned!");
                 return;
             }
-        }
-
-        public void Startup(GameObject newWireGameObject)
-        {
-            wirePrefab = newWireGameObject;
         }
 
         private void Update()
@@ -109,7 +136,10 @@ namespace ElectricWire
                 if (CanBuildThere(hit))
                     PlaceWire();
 
-                GameObject go = Instantiate(wirePrefab);
+                GameObject wirePrefabToUse = targetOneIsInput ? liveWirePrefab : neutralWirePrefab;
+
+
+                GameObject go = Instantiate(wirePrefabToUse);
                 go.GetComponent<WireControl>().SetupLine(wireSegments);
 
                 if (circuitManager != null)
@@ -171,9 +201,11 @@ namespace ElectricWire
                 wireSegments.Add(targetTwo.position);
                 Destroy(preview);
 
-                GameObject newWire = Instantiate(wirePrefab);
-                WireControl wireControl = newWire.GetComponent<WireControl>();
+                GameObject wirePrefabToUse = targetOneIsInput ? liveWirePrefab : neutralWirePrefab;
 
+
+                GameObject newWire = Instantiate(wirePrefabToUse);
+                WireControl wireControl = newWire.GetComponent<WireControl>();
                 wireControl.SetupLine(wireSegments);
 
                 if (circuitManager != null)
@@ -185,11 +217,11 @@ namespace ElectricWire
 
                 if (ElectricManager.electricManager != null && ElectricManager.electricManager.electricUndoRedo != null && !wireControl.skipUndoRedo)
                 {
-                    wireControl.instantiatedFrom = wirePrefab;
+                    wireControl.instantiatedFrom = wirePrefabToUse;
                     ElectricManager.electricManager.electricUndoRedo.AddToUndoRedo(
                         true,
                         newWire,
-                        wirePrefab,
+                        wirePrefabToUse,
                         wireSegments,
                         newWire.transform.position,
                         newWire.transform.rotation
